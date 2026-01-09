@@ -1,382 +1,530 @@
 <!DOCTYPE html>
 <html lang="ja">
 <head>
-   <meta charset="UTF-8">
-   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-   <title>声のものさしアプリ</title>
-   <!-- Tailwind CSSの読み込み -->
-   <script src="https://cdn.tailwindcss.com"></script>
-   <style>
-       :root {
-           font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI",
-                        "Hiragino Sans", "Noto Sans CJK JP", sans-serif;
-       }
-
-       /* 階段バーのアニメーションだけCSSで定義（見た目はクラスで指定） */
-       .meter-segment {
-           transition: background-color 0.2s ease-in-out;
-       }
-       .number-label {
-           transition: all 0.2s ease-in-out;
-       }
-       .level-0-label {
-           transition: color 0.2s ease-in-out;
-       }
-   </style>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>声のものさしアプリ</title>
+  <!-- Tailwind CSSの読み込み -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    :root {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI",
+                   "Hiragino Sans", "Noto Sans CJK JP", sans-serif;
+    }
+    .meter-segment { transition: background-color 0.2s ease-in-out; }
+    .number-label { transition: all 0.2s ease-in-out; }
+    .level-0-label { transition: color 0.2s ease-in-out; }
+  </style>
 </head>
 <body class="bg-gray-100 min-h-screen flex flex-col items-center justify-center p-4">
 
-   <div class="w-full max-w-2xl bg-white p-6 shadow-2xl rounded-xl">
-       <h1 class="text-3xl font-extrabold text-gray-800 mb-6 text-center">こえのものさし</h1>
+  <div class="w-full max-w-2xl bg-white p-6 shadow-2xl rounded-xl">
+    <h1 class="text-3xl font-extrabold text-gray-800 mb-6 text-center">こえのものさし</h1>
 
-       <!-- エラーメッセージ表示エリア -->
-       <p id="errorMessage" class="hidden text-red-600 bg-red-100 p-3 rounded-lg text-center mb-4 font-semibold">
-           マイクにアクセスできませんでした。権限を確認してください。
-       </p>
+    <!-- エラーメッセージ表示エリア -->
+    <p id="errorMessage" class="hidden text-red-600 bg-red-100 p-3 rounded-lg text-center mb-4 font-semibold">
+      マイクにアクセスできませんでした。権限を確認してください。
+    </p>
 
-       <!-- マイク開始ボタン -->
-       <div id="startButtonContainer" class="text-center">
-           <button id="startButton"
-                   onclick="startApp()"
-                   class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-8 rounded-full shadow-lg transition duration-200 transform hover:scale-105">
-               <i class="fas fa-microphone mr-2"></i> 音声入力 開始
-           </button>
-           <p class="text-gray-500 mt-2 text-sm">
-               クリックしてマイクアクセスを許可してください
-           </p>
-       </div>
+    <!-- マイク開始ボタン -->
+    <div id="startButtonContainer" class="text-center">
+      <button id="startButton"
+              onclick="startApp()"
+              class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-8 rounded-full shadow-lg transition duration-200 transform hover:scale-105">
+        <i class="fas fa-microphone mr-2"></i> 音声入力 開始
+      </button>
+      <p class="text-gray-500 mt-2 text-sm">
+        クリックしてマイクアクセスを許可してください
+      </p>
+    </div>
 
-       <!-- ボリュームメーターコンテナ -->
-       <div id="meterContainer" class="hidden">
-           <!-- メーター本体: 階段状のバー -->
-           <div class="flex items-end h-[35vh] w-full mt-6 mb-2 space-x-2 md:space-x-4">
-               <!-- レベル0 (しずか) - ベースライン -->
-               <div class="flex flex-col items-center justify-end h-full">
-                   <span id="number-0" class="text-3xl font-extrabold -translate-y-2">0</span>
-                   <div class="w-2 h-1/2 rounded-full bg-gray-400"></div>
-               </div>
+    <!-- ボリュームメーターコンテナ -->
+    <div id="meterContainer" class="hidden">
 
-               <!-- レベル1〜5 セグメント（階段状） -->
-               <!-- レベル1: ひそひそ -->
-               <div id="segment-1"
-                    class="meter-segment flex flex-col justify-end items-center rounded-t-lg border-b-4 border-gray-400 w-1/5 h-20 bg-lime-200">
-                   <span id="number-1"
-                         class="number-label text-xl font-bold p-1 rounded-full bg-white/50 text-lime-700">
-                       1🐜
-                   </span>
-               </div>
+      <!-- メーター本体: 階段状のバー -->
+      <div class="flex items-end h-[35vh] w-full mt-6 mb-2 space-x-2 md:space-x-4">
+        <!-- レベル0 -->
+        <div class="flex flex-col items-center justify-end h-full">
+          <span id="number-0" class="text-3xl font-extrabold -translate-y-2">0</span>
+          <div class="w-2 h-1/2 rounded-full bg-gray-400"></div>
+        </div>
 
-               <!-- レベル2: いつもの -->
-               <div id="segment-2"
-                    class="meter-segment flex flex-col justify-end items-center rounded-t-lg border-b-4 border-gray-400 w-1/5 h-32 bg-yellow-200">
-                   <span id="number-2"
-                         class="number-label text-xl font-bold p-1 rounded-full bg-white/50 text-yellow-700">
-                       2🐀
-                   </span>
-               </div>
+        <!-- レベル1 -->
+        <div id="segment-1"
+             class="meter-segment flex flex-col justify-end items-center rounded-t-lg border-b-4 border-gray-400 w-1/5 h-20 bg-lime-200">
+          <span id="number-1"
+                class="number-label text-xl font-bold p-1 rounded-full bg-white/50 text-lime-700">
+            1🐜
+          </span>
+        </div>
 
-               <!-- レベル3: おおきい -->
-               <div id="segment-3"
-                    class="meter-segment flex flex-col justify-end items-center rounded-t-lg border-b-4 border-gray-400 w-1/5 h-44 bg-amber-200">
-                   <span id="number-3"
-                         class="number-label text-xl font-bold p-1 rounded-full bg-white/50 text-amber-700">
-                       3🐈
-                   </span>
-               </div>
+        <!-- レベル2 -->
+        <div id="segment-2"
+             class="meter-segment flex flex-col justify-end items-center rounded-t-lg border-b-4 border-gray-400 w-1/5 h-32 bg-yellow-200">
+          <span id="number-2"
+                class="number-label text-xl font-bold p-1 rounded-full bg-white/50 text-yellow-700">
+            2🐀
+          </span>
+        </div>
 
-               <!-- レベル4: うるさい -->
-               <div id="segment-4"
-                    class="meter-segment flex flex-col justify-end items-center rounded-t-lg border-b-4 border-gray-400 w-1/5 h-56 bg-orange-200">
-                   <span id="number-4"
-                         class="number-label text-xl font-bold p-1 rounded-full bg-white/50 text-orange-700">
-                       4🦁
-                   </span>
-               </div>
+        <!-- レベル3 -->
+        <div id="segment-3"
+             class="meter-segment flex flex-col justify-end items-center rounded-t-lg border-b-4 border-gray-400 w-1/5 h-44 bg-amber-200">
+          <span id="number-3"
+                class="number-label text-xl font-bold p-1 rounded-full bg-white/50 text-amber-700">
+            3🐈
+          </span>
+        </div>
 
-               <!-- レベル5: MAX -->
-               <div id="segment-5"
-                    class="meter-segment flex flex-col justify-end items-center rounded-t-lg border-b-4 border-gray-400 w-1/5 h-72 bg-red-200">
-                   <span id="number-5"
-                         class="number-label text-xl font-bold p-1 rounded-full bg-white/50 text-red-700">
-                       5🐘
-                   </span>
-               </div>
-           </div>
+        <!-- レベル4 -->
+        <div id="segment-4"
+             class="meter-segment flex flex-col justify-end items-center rounded-t-lg border-b-4 border-gray-400 w-1/5 h-56 bg-orange-200">
+          <span id="number-4"
+                class="number-label text-xl font-bold p-1 rounded-full bg-white/50 text-orange-700">
+            4🦁
+          </span>
+        </div>
 
-           <!-- ラベル表示エリア -->
-           <div class="flex w-full justify-between items-start text-center border-t-2 border-gray-300 pt-2 -mt-1">
-               <!-- レベル0 ラベル -->
-               <div class="w-1/5">
-                   <p id="level-0-text" class="level-0-label text-xs font-semibold text-gray-600">
-                       こえをださない
-                   </p>
-               </div>
-               <!-- レベル1〜5 ラベル -->
-               <div class="w-1/5 text-xs sm:text-sm font-semibold text-gray-600">しずかなこえ</div>
-               <div class="w-1/5 text-xs sm:text-sm font-semibold text-gray-600">ちいさいこえ</div>
-               <div class="w-1/5 text-xs sm:text-sm font-semibold text-gray-600">ふつうのこえ</div>
-               <div class="w-1/5 text-xs sm:text-sm font-semibold text-gray-600">おおきいこえ</div>
-               <div class="w-1/5 text-xs sm:text-sm font-semibold text-gray-600">うるさいこえ</div>
-           </div>
+        <!-- レベル5 -->
+        <div id="segment-5"
+             class="meter-segment flex flex-col justify-end items-center rounded-t-lg border-b-4 border-gray-400 w-1/5 h-72 bg-red-200">
+          <span id="number-5"
+                class="number-label text-xl font-bold p-1 rounded-full bg-white/50 text-red-700">
+            5🐘
+          </span>
+        </div>
+      </div>
 
-           <!-- 現在レベル表示 -->
-          
+      <!-- ラベル表示エリア -->
+      <div class="flex w-full justify-between items-start text-center border-t-2 border-gray-300 pt-2 -mt-1">
+        <div class="w-1/5">
+          <p id="level-0-text" class="level-0-label text-xs font-semibold text-gray-600">
+            こえをださない
+          </p>
+        </div>
+        <div class="w-1/5 text-xs sm:text-sm font-semibold text-gray-600">しずかなこえ</div>
+        <div class="w-1/5 text-xs sm:text-sm font-semibold text-gray-600">ちいさいこえ</div>
+        <div class="w-1/5 text-xs sm:text-sm font-semibold text-gray-600">ふつうのこえ</div>
+        <div class="w-1/5 text-xs sm:text-sm font-semibold text-gray-600">おおきいこえ</div>
+        <div class="w-1/5 text-xs sm:text-sm font-semibold text-gray-600">うるさいこえ</div>
+      </div>
 
-           <!-- 調節ボタン＋スライダー -->
-           <div class="mt-4 flex flex-col items-center">
-               <button id="toggleCalib"
-                       class="px-4 py-2 text-sm font-semibold rounded-full border border-gray-300 text-gray-700 hover:bg-gray-100 transition">
-                   レベル調整
-               </button>
+      <!-- うるさい時のヒント -->
+      <p id="quietHint" class="hidden mt-3 text-center text-sm font-extrabold text-red-700">
+        ちょっとしずかにしよう🙂
+      </p>
 
-               <div id="calibPanel"
-                    class="mt-3 w-full max-w-md bg-slate-50 border border-slate-200 rounded-lg p-3 hidden">
-                   <p class="text-xs sm:text-sm text-gray-600 mb-2">
-                       教室の環境に合わせて、どのくらいで「うるさい」レベルになるかを調節できます。<br>
-                       にぎやかな教室では左、しずかな教室では右へ動かしてください。
-                   </p>
-                   <div class="flex items-center gap-2">
-                       <span class="text-[10px] sm:text-xs text-gray-500">あまり反応しない</span>
-                       <input type="range"
-                              id="sensitivitySlider"
-                              min="0.5" max="1.5" step="0.1" value="1"
-                              class="flex-1 accent-blue-500">
-                       <span class="text-[10px] sm:text-xs text-gray-500">よく反応する</span>
-                   </div>
-                   <p class="text-[10px] sm:text-xs text-gray-500 mt-1 text-right">
-                       今の感度：<span id="sensitivityLabel">1.0</span>
-                   </p>
-               </div>
-           </div>
+      <!-- 調節ボタン＋スライダー -->
+      <div class="mt-4 flex flex-col items-center">
+        <button id="toggleCalib"
+                class="px-4 py-2 text-sm font-semibold rounded-full border border-gray-300 text-gray-700 hover:bg-gray-100 transition">
+          レベル調整
+        </button>
 
-          
-       </div>
+        <div id="calibPanel"
+             class="mt-3 w-full max-w-md bg-slate-50 border border-slate-200 rounded-lg p-3 hidden">
+          <p class="text-xs sm:text-sm text-gray-600 mb-2">
+            教室の環境に合わせて、どのくらいで「うるさい」レベルになるかを調節できます。<br>
+            にぎやかな教室では左、しずかな教室では右へ動かしてください。
+          </p>
 
-       <!-- Tailwind JIT用の safelist（画面には表示されない） -->
-       <div class="hidden
-                   bg-lime-500 bg-lime-200
-                   bg-yellow-500 bg-yellow-200
-                   bg-amber-500 bg-amber-200
-                   bg-orange-600 bg-orange-200
-                   bg-red-700 bg-red-200
-                   text-lime-700 text-yellow-700 text-amber-700 text-orange-700 text-red-700
-                   scale-110">
-           <!-- ここは何も表示されません。クラスをTailwindに認識させるためのダミーです。 -->
-       </div>
-   </div>
+          <div class="flex items-center gap-2">
+            <span class="text-[10px] sm:text-xs text-gray-500">あまり反応しない</span>
+            <input type="range"
+                   id="sensitivitySlider"
+                   min="0.5" max="1.5" step="0.1" value="1"
+                   class="flex-1 accent-blue-500">
+            <span class="text-[10px] sm:text-xs text-gray-500">よく反応する</span>
+          </div>
 
-   <!-- JavaScript for Web Audio API and Visualization -->
-   <script>
-       // Web Audio APIのインスタンス
-       let audioContext = null;
-       let analyser = null;
-       let dataArray = null;
-       let mediaStreamSource = null;
-       let animationId = null;
+          <p class="text-[10px] sm:text-xs text-gray-500 mt-1 text-right">
+            今の感度：<span id="sensitivityLabel">1.0</span>
+          </p>
 
-       const startButtonContainer = document.getElementById('startButtonContainer');
-       const meterContainer = document.getElementById('meterContainer');
-       const errorMessage = document.getElementById('errorMessage');
+          <!-- アラーム設定 -->
+          <div class="mt-3 pt-3 border-t border-slate-200">
+            <p class="text-xs sm:text-sm font-semibold text-gray-700 mb-2">アラーム設定</p>
 
-       const currentLevelNumber = document.getElementById('currentLevelNumber');
-       const currentLevelLabel = document.getElementById('currentLevelLabel');
+            <div class="flex flex-wrap items-center gap-3">
+              <label class="flex items-center gap-2 text-sm text-gray-700">
+                <input id="alarmToggle" type="checkbox" class="accent-blue-500" checked>
+                うるさいときに鳴らす
+              </label>
 
-       const toggleCalibButton = document.getElementById('toggleCalib');
-       const calibPanel = document.getElementById('calibPanel');
-       const sensitivitySlider = document.getElementById('sensitivitySlider');
-       const sensitivityLabel = document.getElementById('sensitivityLabel');
+              <button id="testAlarm"
+                      class="px-4 py-2 text-sm font-semibold rounded-full bg-slate-200 hover:bg-slate-300 transition">
+                テスト
+              </button>
+            </div>
 
-       // レベル名（UI表示用）
-       const LEVEL_LABELS = ['こえをださない', 'しずかなこえ', 'ちいさいこえ', 'ふつうのこえ', 'おおきいこえ', 'うるさいこえ'];
+            <div class="mt-3 grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <label class="text-sm text-gray-700">
+                鳴るレベル
+                <select id="alarmLevel" class="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm">
+                  <option value="5" selected>5（うるさい）</option>
+                  <option value="4">4以上（おおきい〜）</option>
+                </select>
+              </label>
 
-       // ベースの音量レベルしきい値
-       const BASE_THRESHOLDS = [
-           1.5,   // Level 0 (こえをださない) - RMS < 1.5
-           3.5,   // Level 1 (しずかなこえ) - RMS < 3.5
-           6,     // Level 2 (ちいさいこえ) - RMS < 6
-           12,    // Level 3 (ふつうのこえ) - RMS < 12
-           25,    // Level 4 (おおきいこえ) - RMS < 25
-           127    // Level 5 (うるさいこえ) - RMS >= 25
-       ];
-       let sensitivity = 1.0;
-       let thresholds = BASE_THRESHOLDS.map(v => v / sensitivity);
+              <label class="text-sm text-gray-700">
+                音量
+                <input id="alarmVolume" type="range" min="0" max="1" step="0.05" value="0.25"
+                       class="mt-2 w-full accent-blue-500">
+                <div class="text-[10px] text-gray-500 text-right">今：<span id="alarmVolumeLabel">0.25</span></div>
+              </label>
 
-       const SCALE_MAX = 5;
+              <label class="text-sm text-gray-700">
+                何秒つづいたら鳴る？
+                <input id="alarmHold" type="range" min="0.3" max="3.0" step="0.1" value="1.2"
+                       class="mt-2 w-full accent-blue-500">
+                <div class="text-[10px] text-gray-500 text-right">今：<span id="alarmHoldLabel">1.2</span> 秒</div>
+              </label>
 
-       // 各レベルに対応するアクティブ/非アクティブ時のTailwindクラス
-       const SEGMENT_CLASSES = {
-           1: { active: 'bg-lime-500',   inactive: 'bg-lime-200',   text: 'text-lime-700' },
-           2: { active: 'bg-yellow-500', inactive: 'bg-yellow-200', text: 'text-yellow-700' },
-           3: { active: 'bg-amber-500',  inactive: 'bg-amber-200',  text: 'text-amber-700' },
-           4: { active: 'bg-orange-600', inactive: 'bg-orange-200', text: 'text-orange-700' },
-           5: { active: 'bg-red-700',    inactive: 'bg-red-200',    text: 'text-red-700' }
-       };
+              <label class="text-sm text-gray-700">
+                鳴る間隔（連続防止）
+                <input id="alarmCooldown" type="range" min="1" max="10" step="0.5" value="3"
+                       class="mt-2 w-full accent-blue-500">
+                <div class="text-[10px] text-gray-500 text-right">今：<span id="alarmCooldownLabel">3.0</span> 秒</div>
+              </label>
+            </div>
 
-       /**
-        * 時間領域データから音量（RMS）を計算します。
-        */
-       function calculateVolume(dataArray) {
-           let sumOfSquares = 0;
-           const bufferLength = dataArray.length;
+            <p class="mt-2 text-[10px] sm:text-xs text-gray-500">
+              ※アラーム音は「やさしいチャイム（内蔵音）」です。外部音源ファイル不要です。
+            </p>
+          </div>
+        </div>
+      </div>
 
-           for (let i = 0; i < bufferLength; i++) {
-               const value = dataArray[i] - 128; // 中心128からの差
-               sumOfSquares += value * value;
-           }
+    </div>
 
-           const rms = Math.sqrt(sumOfSquares / bufferLength);
-           return rms;
-       }
+    <!-- Tailwind JIT用 safelist -->
+    <div class="hidden
+                bg-lime-500 bg-lime-200
+                bg-yellow-500 bg-yellow-200
+                bg-amber-500 bg-amber-200
+                bg-orange-600 bg-orange-200
+                bg-red-700 bg-red-200
+                text-lime-700 text-yellow-700 text-amber-700 text-orange-700 text-red-700
+                scale-110">
+    </div>
+  </div>
 
-       /**
-        * 計算された音量に基づいて現在のレベル（0〜5）を決定します。
-        */
-       function getLevel(volume) {
-           for (let i = 0; i < thresholds.length; i++) {
-               if (volume < thresholds[i]) {
-                   return i;
-               }
-           }
-           return SCALE_MAX; // 念のため
-       }
+  <script>
+    // Web Audio APIのインスタンス
+    let audioContext = null;
+    let analyser = null;
+    let dataArray = null;
+    let mediaStreamSource = null;
+    let animationId = null;
 
-       /**
-        * メインの視覚化ループ。音量を取得し、メーターを更新します。
-        */
-       function draw() {
-           animationId = requestAnimationFrame(draw);
+    const startButtonContainer = document.getElementById('startButtonContainer');
+    const meterContainer = document.getElementById('meterContainer');
+    const errorMessage = document.getElementById('errorMessage');
 
-           if (analyser && dataArray) {
-               analyser.getByteTimeDomainData(dataArray);
+    const toggleCalibButton = document.getElementById('toggleCalib');
+    const calibPanel = document.getElementById('calibPanel');
+    const sensitivitySlider = document.getElementById('sensitivitySlider');
+    const sensitivityLabel = document.getElementById('sensitivityLabel');
 
-               const volume = calculateVolume(dataArray);
-               const currentLevel = getLevel(volume);
+    // アラームUI
+    const alarmToggle = document.getElementById('alarmToggle');
+    const testAlarmBtn = document.getElementById('testAlarm');
+    const alarmLevelSelect = document.getElementById('alarmLevel');
+    const alarmVolumeSlider = document.getElementById('alarmVolume');
+    const alarmVolumeLabel = document.getElementById('alarmVolumeLabel');
+    const alarmHoldSlider = document.getElementById('alarmHold');
+    const alarmHoldLabel = document.getElementById('alarmHoldLabel');
+    const alarmCooldownSlider = document.getElementById('alarmCooldown');
+    const alarmCooldownLabel = document.getElementById('alarmCooldownLabel');
+    const quietHint = document.getElementById('quietHint');
 
-               // セグメントの状態更新
-               for (let i = 1; i <= SCALE_MAX; i++) {
-                   const segment = document.getElementById(`segment-${i}`);
-                   const numberLabelEl = document.getElementById(`number-${i}`);
-                   const { active, inactive, text } = SEGMENT_CLASSES[i];
+    // レベル名（UI表示用）
+    const LEVEL_LABELS = ['こえをださない', 'しずかなこえ', 'ちいさいこえ', 'ふつうのこえ', 'おおきいこえ', 'うるさいこえ'];
 
-                   const isActive = (i <= currentLevel);
+    // ベースの音量レベルしきい値
+    const BASE_THRESHOLDS = [
+      1.5,   // Level 0
+      3.5,   // Level 1
+      6,     // Level 2
+      12,    // Level 3
+      25,    // Level 4
+      127    // Level 5
+    ];
+    let sensitivity = 1.0;
+    let thresholds = BASE_THRESHOLDS.map(v => v / sensitivity);
 
-                   if (segment && numberLabelEl) {
-                       // バーの色の切り替え
-                       segment.classList.remove(isActive ? inactive : active);
-                       segment.classList.add(isActive ? active : inactive);
+    const SCALE_MAX = 5;
 
-                       // 番号ラベルのスタイル切り替え
-                       numberLabelEl.classList.toggle('text-white', isActive);
-                       numberLabelEl.classList.toggle('bg-white/50', !isActive);
-                       numberLabelEl.classList.toggle('scale-110', isActive);
+    // 各レベルに対応するクラス
+    const SEGMENT_CLASSES = {
+      1: { active: 'bg-lime-500',   inactive: 'bg-lime-200',   text: 'text-lime-700' },
+      2: { active: 'bg-yellow-500', inactive: 'bg-yellow-200', text: 'text-yellow-700' },
+      3: { active: 'bg-amber-500',  inactive: 'bg-amber-200',  text: 'text-amber-700' },
+      4: { active: 'bg-orange-600', inactive: 'bg-orange-200', text: 'text-orange-700' },
+      5: { active: 'bg-red-700',    inactive: 'bg-red-200',    text: 'text-red-700' }
+    };
 
-                       if (!isActive) {
-                           numberLabelEl.classList.add(text);
-                       } else {
-                           numberLabelEl.classList.remove(text);
-                       }
-                   }
-               }
+    /**
+     * 時間領域データから音量（RMS）を計算
+     */
+    function calculateVolume(dataArray) {
+      let sumOfSquares = 0;
+      const bufferLength = dataArray.length;
+      for (let i = 0; i < bufferLength; i++) {
+        const value = dataArray[i] - 128;
+        sumOfSquares += value * value;
+      }
+      return Math.sqrt(sumOfSquares / bufferLength);
+    }
 
-               // レベル0（しずか）ラベルの強調表示
-               const level0Text = document.getElementById('level-0-text');
-               if (currentLevel === 0) {
-                   level0Text.classList.add('text-black', 'font-extrabold', 'scale-110');
-                   level0Text.classList.remove('text-gray-500');
-               } else {
-                   level0Text.classList.remove('text-black', 'font-extrabold', 'scale-110');
-                   level0Text.classList.add('text-gray-500');
-               }
+    /**
+     * 音量から現在のレベルを決定
+     */
+    function getLevel(volume) {
+      for (let i = 0; i < thresholds.length; i++) {
+        if (volume < thresholds[i]) return i;
+      }
+      return SCALE_MAX;
+    }
 
-               // 現在レベルのテキスト表示を更新
-               if (currentLevelNumber && currentLevelLabel) {
-                   currentLevelNumber.textContent = currentLevel;
-                   currentLevelLabel.textContent = LEVEL_LABELS[currentLevel] || '';
-               }
-           }
-       }
+    // ===== アラーム（やさしいチャイム） =====
+    let alarmEnabled = true;
+    let alarmLevel = 5;            // 5=うるさい / 4=おおきい以上
+    let alarmVolume = 0.25;        // 0..1
+    let alarmHoldMs = 1200;        // 何msつづいたら鳴るか
+    let alarmCooldownMs = 3000;    // 連続防止
+    let noisySince = null;
+    let lastAlarmAt = -Infinity;
 
-       /**
-        * マイクアクセスを開始し、Web Audio APIを設定します。
-        */
-       async function startMicrophone() {
-           // ブラウザ対応チェック
-           if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-               showError('このブラウザではマイクが使用できません。Chrome / Edge などで、HTTPS接続でお試しください。');
-               return;
-           }
+    function playGentleChime() {
+      if (!audioContext) return;
 
-           // AudioContext がなければ作成
-           if (!audioContext) {
-               audioContext = new (window.AudioContext || window.webkitAudioContext)();
-           }
+      // iOSなどで中断されていたら再開を試す（非同期だけど、ここは投げっぱなしでOK）
+      if (audioContext.state === 'suspended') {
+        audioContext.resume().catch(() => {});
+      }
 
-           // 中断されていたら再開を試みる
-           if (audioContext.state === 'suspended') {
-               await audioContext.resume();
-               if (audioContext.state === 'suspended') {
-                   showError('音量の解析を開始できませんでした。ブラウザの制限を確認してください。');
-                   return;
-               }
-           }
+      const t0 = audioContext.currentTime;
 
-           // すでに解析中なら再度初期化しない
-           if (analyser) { return; }
+      // マスターゲイン（エンベロープ）
+      const master = audioContext.createGain();
+      master.gain.setValueAtTime(0.0001, t0);
+      master.gain.linearRampToValueAtTime(Math.max(0, Math.min(1, alarmVolume)), t0 + 0.02);
+      master.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.70);
+      master.connect(audioContext.destination);
 
-           try {
-               const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      // 2音のやさしい和音（C5 + E5）
+      const osc1 = audioContext.createOscillator();
+      const osc2 = audioContext.createOscillator();
+      osc1.type = 'sine';
+      osc2.type = 'sine';
+      osc1.frequency.setValueAtTime(523.25, t0); // C5
+      osc2.frequency.setValueAtTime(659.25, t0); // E5
 
-               analyser = audioContext.createAnalyser();
-               mediaStreamSource = audioContext.createMediaStreamSource(stream);
+      const g1 = audioContext.createGain();
+      const g2 = audioContext.createGain();
+      g1.gain.setValueAtTime(0.9, t0);
+      g2.gain.setValueAtTime(0.6, t0);
 
-               mediaStreamSource.connect(analyser);
+      osc1.connect(g1); g1.connect(master);
+      osc2.connect(g2); g2.connect(master);
 
-               analyser.fftSize = 1024;
-               const bufferLength = analyser.frequencyBinCount;
-               dataArray = new Uint8Array(bufferLength);
+      osc1.start(t0);
+      osc2.start(t0 + 0.02);
 
-               startButtonContainer.classList.add('hidden');
-               meterContainer.classList.remove('hidden');
-               errorMessage.classList.add('hidden');
+      osc1.stop(t0 + 0.72);
+      osc2.stop(t0 + 0.72);
 
-               draw();
-           } catch (err) {
-               console.error('Microphone access error:', err);
-               showError('マイクにアクセスできませんでした。ブラウザまたはOSの権限を確認してください。');
-           }
-       }
+      // 後片付け
+      osc2.onended = () => {
+        [osc1, osc2, g1, g2, master].forEach(n => { try { n.disconnect(); } catch(e) {} });
+      };
+    }
 
-       /**
-        * エラーメッセージを表示し、アプリの状態をリセットします。
-        */
-       function showError(message) {
-           errorMessage.textContent = message;
-           errorMessage.classList.remove('hidden');
-           startButtonContainer.classList.remove('hidden');
-           meterContainer.classList.add('hidden');
-       }
+    function handleAlarm(currentLevel) {
+      const now = performance.now();
 
-       // レベル調整パネルの挙動
-       if (toggleCalibButton && calibPanel && sensitivitySlider && sensitivityLabel) {
-           toggleCalibButton.addEventListener('click', () => {
-               calibPanel.classList.toggle('hidden');
-           });
+      // 表示ヒント
+      if (quietHint) {
+        quietHint.classList.toggle('hidden', !(currentLevel >= alarmLevel));
+      }
 
-           sensitivitySlider.addEventListener('input', (e) => {
-               sensitivity = parseFloat(e.target.value) || 1.0;
-               thresholds = BASE_THRESHOLDS.map(v => v / sensitivity);
-               sensitivityLabel.textContent = sensitivity.toFixed(1);
-           });
-       }
+      if (!alarmEnabled) {
+        noisySince = null;
+        return;
+      }
+      if (!audioContext) return;
 
-       // グローバル関数として公開
-       window.startApp = startMicrophone;
+      if (currentLevel >= alarmLevel) {
+        if (noisySince === null) noisySince = now;
 
-       // Font Awesome読込み
-       const link = document.createElement('link');
-       link.rel = 'stylesheet';
-       link.href = 'https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css';
-       document.head.appendChild(link);
-   </script>
+        const held = now - noisySince;
+        const canRing = (now - lastAlarmAt) >= alarmCooldownMs;
+
+        if (held >= alarmHoldMs && canRing) {
+          playGentleChime();
+          lastAlarmAt = now;
+        }
+      } else {
+        noisySince = null;
+      }
+    }
+
+    /**
+     * メインの視覚化ループ
+     */
+    function draw() {
+      animationId = requestAnimationFrame(draw);
+
+      if (analyser && dataArray) {
+        analyser.getByteTimeDomainData(dataArray);
+
+        const volume = calculateVolume(dataArray);
+        const currentLevel = getLevel(volume);
+
+        // セグメント更新
+        for (let i = 1; i <= SCALE_MAX; i++) {
+          const segment = document.getElementById(`segment-${i}`);
+          const numberLabelEl = document.getElementById(`number-${i}`);
+          const { active, inactive, text } = SEGMENT_CLASSES[i];
+          const isActive = (i <= currentLevel);
+
+          if (segment && numberLabelEl) {
+            segment.classList.remove(isActive ? inactive : active);
+            segment.classList.add(isActive ? active : inactive);
+
+            numberLabelEl.classList.toggle('text-white', isActive);
+            numberLabelEl.classList.toggle('bg-white/50', !isActive);
+            numberLabelEl.classList.toggle('scale-110', isActive);
+
+            if (!isActive) {
+              numberLabelEl.classList.add(text);
+            } else {
+              numberLabelEl.classList.remove(text);
+            }
+          }
+        }
+
+        // レベル0ラベル強調
+        const level0Text = document.getElementById('level-0-text');
+        if (level0Text) {
+          if (currentLevel === 0) {
+            level0Text.classList.add('text-black', 'font-extrabold', 'scale-110');
+            level0Text.classList.remove('text-gray-500');
+          } else {
+            level0Text.classList.remove('text-black', 'font-extrabold', 'scale-110');
+            level0Text.classList.add('text-gray-500');
+          }
+        }
+
+        // アラーム判定
+        handleAlarm(currentLevel);
+      }
+    }
+
+    /**
+     * マイクアクセス開始
+     */
+    async function startMicrophone() {
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        showError('このブラウザではマイクが使用できません。Chrome / Edge などで、HTTPS接続でお試しください。');
+        return;
+      }
+
+      if (!audioContext) {
+        audioContext = new (window.AudioContext || window.webkitAudioContext)();
+      }
+
+      if (audioContext.state === 'suspended') {
+        await audioContext.resume();
+        if (audioContext.state === 'suspended') {
+          showError('音量の解析を開始できませんでした。ブラウザの制限を確認してください。');
+          return;
+        }
+      }
+
+      if (analyser) return;
+
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+
+        analyser = audioContext.createAnalyser();
+        mediaStreamSource = audioContext.createMediaStreamSource(stream);
+        mediaStreamSource.connect(analyser);
+
+        analyser.fftSize = 1024;
+        const bufferLength = analyser.frequencyBinCount;
+        dataArray = new Uint8Array(bufferLength);
+
+        startButtonContainer.classList.add('hidden');
+        meterContainer.classList.remove('hidden');
+        errorMessage.classList.add('hidden');
+
+        draw();
+      } catch (err) {
+        console.error('Microphone access error:', err);
+        showError('マイクにアクセスできませんでした。ブラウザまたはOSの権限を確認してください。');
+      }
+    }
+
+    function showError(message) {
+      errorMessage.textContent = message;
+      errorMessage.classList.remove('hidden');
+      startButtonContainer.classList.remove('hidden');
+      meterContainer.classList.add('hidden');
+    }
+
+    // レベル調整パネル
+    if (toggleCalibButton && calibPanel && sensitivitySlider && sensitivityLabel) {
+      toggleCalibButton.addEventListener('click', () => {
+        calibPanel.classList.toggle('hidden');
+      });
+
+      sensitivitySlider.addEventListener('input', (e) => {
+        sensitivity = parseFloat(e.target.value) || 1.0;
+        thresholds = BASE_THRESHOLDS.map(v => v / sensitivity);
+        sensitivityLabel.textContent = sensitivity.toFixed(1);
+      });
+    }
+
+    // アラームUIの反映
+    function syncAlarmUI() {
+      alarmEnabled = !!(alarmToggle && alarmToggle.checked);
+      alarmLevel = parseInt(alarmLevelSelect?.value || '5', 10);
+      alarmVolume = parseFloat(alarmVolumeSlider?.value || '0.25');
+      alarmHoldMs = Math.round((parseFloat(alarmHoldSlider?.value || '1.2')) * 1000);
+      alarmCooldownMs = Math.round((parseFloat(alarmCooldownSlider?.value || '3')) * 1000);
+
+      if (alarmVolumeLabel) alarmVolumeLabel.textContent = alarmVolume.toFixed(2);
+      if (alarmHoldLabel) alarmHoldLabel.textContent = (alarmHoldMs / 1000).toFixed(1);
+      if (alarmCooldownLabel) alarmCooldownLabel.textContent = (alarmCooldownMs / 1000).toFixed(1);
+    }
+    [alarmToggle, alarmLevelSelect, alarmVolumeSlider, alarmHoldSlider, alarmCooldownSlider].forEach(el => {
+      if (el) el.addEventListener('input', syncAlarmUI);
+      if (el) el.addEventListener('change', syncAlarmUI);
+    });
+    syncAlarmUI();
+
+    // テストボタン
+    if (testAlarmBtn) {
+      testAlarmBtn.addEventListener('click', () => {
+        // ユーザー操作内なので確実に鳴らせる
+        if (!audioContext) {
+          audioContext = new (window.AudioContext || window.webkitAudioContext)();
+        }
+        audioContext.resume().catch(() => {});
+        playGentleChime();
+      });
+    }
+
+    // グローバル関数として公開
+    window.startApp = startMicrophone;
+
+    // Font Awesome読込み
+    const link = document.createElement('link');
+    link.rel = 'stylesheet';
+    link.href = 'https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css';
+    document.head.appendChild(link);
+  </script>
 </body>
 </html>
